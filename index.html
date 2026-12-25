@@ -398,7 +398,19 @@ header #login::after{width:40px;height:40px;margin:0}
 /* colores del producto */
 .filacolor{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:6px;margin:6px 0}
 dialog .filacolor input{margin:0;height:44px}
-dialog .filacolor input[type=color]{padding:5px;cursor:pointer}
+dialog .filacolor .muestra{height:44px;padding:0;cursor:pointer}
+.selector{grid-column:1/-1;border:1px solid var(--line);border-radius:22px;background:var(--bg);padding:10px}
+.selector[hidden]{display:none}
+.sv{position:relative;height:160px;border-radius:14px;touch-action:none;cursor:crosshair;background-image:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent)}
+.sv span{position:absolute;width:18px;height:18px;margin:-9px;border:3px solid #fff;border-radius:999px;box-shadow:0 0 3px #000;pointer-events:none}
+.barra{display:flex;align-items:center;gap:10px;margin:12px 0}
+.barra button{width:44px;height:44px;padding:0;border-radius:999px;flex:none}
+dialog .barra .tono{flex:1;width:auto;margin:0;height:16px;padding:0;border:0;border-radius:999px;-webkit-appearance:none;appearance:none;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.tono::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:999px;border:3px solid #fff;background:transparent;box-shadow:0 0 3px #000}
+.tono::-moz-range-thumb{width:16px;height:16px;border-radius:999px;border:3px solid #fff;background:transparent}
+.rgb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+dialog .rgb label{margin:0;text-align:center}
+dialog .rgb input{text-align:center;padding:9px 4px}
 #addcolor{display:block;margin-top:6px}
 .tonos{display:flex;flex-wrap:wrap;gap:10px}
 .tonos button{width:40px;height:40px;padding:0;border-radius:999px;border:1px solid var(--line)}
@@ -648,14 +660,51 @@ function aHex(v){
  return /^[0-9a-f]{6}$/i.test(s)?'#'+s.toUpperCase():'';
 }
 function filaColor(x){
- const r=el('div','filacolor'),p=el('input'),c=el('input','codigo'),b=el('button','','✕');
- p.type='color';p.value=(aHex(x||'')||'#2657A3').toLowerCase();p.setAttribute('aria-label','Buscador de color');
- c.value=p.value.toUpperCase();c.placeholder='#2657A3';c.maxLength=7;c.setAttribute('aria-label','Código de color');
- p.oninput=()=>{c.value=p.value.toUpperCase();c.setCustomValidity('')};
- c.oninput=()=>{const v=aHex(c.value);if(v)p.value=v.toLowerCase()};
- c.onchange=()=>{c.value=aHex(c.value)||p.value.toUpperCase()};
+ const r=el('div','filacolor'),p=el('button','muestra'),c=el('input','codigo'),b=el('button','','✕');
+ const ini=aHex(x||'')||'#2657A3';
+ p.type='button';p.style.background=ini;p.setAttribute('aria-label','Buscador de color');p.setAttribute('aria-expanded','false');
+ c.value=ini;c.placeholder='#2657A3';c.maxLength=7;c.setAttribute('aria-label','Código de color');
+ const panel=selector(ini,v=>{c.value=v;p.style.background=v});panel.hidden=true;
+ p.onclick=()=>{const abrir=panel.hidden;document.querySelectorAll('.selector').forEach(s=>s.hidden=true);document.querySelectorAll('.muestra').forEach(m=>m.setAttribute('aria-expanded','false'));panel.hidden=!abrir;p.setAttribute('aria-expanded',abrir);if(abrir)panel.scrollIntoView({block:'nearest'})};
+ c.oninput=()=>{const v=aHex(c.value);if(v){p.style.background=v;panel.poner(v)}};
+ c.onchange=()=>{const v=aHex(c.value)||panel.valor();c.value=v;p.style.background=v;panel.poner(v)};
  b.type='button';b.setAttribute('aria-label','Quitar color');b.onclick=()=>r.remove();
- r.append(p,c,b);$('colores').append(r);
+ r.append(p,c,b,panel);$('colores').append(r);
+}
+// selector de color propio (el del navegador no se puede redondear)
+function selector(ini,avisar){
+ const caja=el('div','selector'),area=el('div','sv'),punto=el('span'),tono=el('input','tono'),fila=el('div','rgb');
+ let H=0,S=0,V=0;
+ area.append(punto);area.tabIndex=0;area.setAttribute('aria-label','Saturación y brillo (usa las flechas)');
+ tono.type='range';tono.min=0;tono.max=360;tono.setAttribute('aria-label','Tono');
+ const nums=['R','G','B'].map(l=>{const w=el('label','',l),n=el('input');n.type='number';n.min=0;n.max=255;n.inputMode='numeric';w.prepend(n);fila.append(w);return n});
+ const rgb=()=>[5,3,1].map(k=>{const q=(k+H/60)%6;return Math.round(255*(V-V*S*Math.max(0,Math.min(q,4-q,1))))});
+ const valor=()=>'#'+rgb().map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+ const pintar=escribir=>{
+  area.style.backgroundColor='hsl('+H+',100%,50%)';punto.style.left=S*100+'%';punto.style.top=(1-V)*100+'%';tono.value=H;
+  if(escribir!==false)rgb().forEach((n,k)=>nums[k].value=n);
+ };
+ const desdeRGB=(R,G,B)=>{
+  const M=Math.max(R,G,B),d=M-Math.min(R,G,B);
+  if(d)H=60*(M===R?((G-B)/d+6)%6:M===G?(B-R)/d+2:(R-G)/d+4);
+  S=M?d/M:0;V=M/255;
+ };
+ const poner=hex=>{desdeRGB(...[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)));pintar()};
+ const cambio=escribir=>{pintar(escribir);avisar(valor())};
+ const lim=n=>Math.max(0,Math.min(1,n));
+ const mover=e=>{const q=area.getBoundingClientRect();S=lim((e.clientX-q.left)/q.width);V=1-lim((e.clientY-q.top)/q.height);cambio()};
+ area.onpointerdown=e=>{area.setPointerCapture(e.pointerId);mover(e)};
+ area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))mover(e)};
+ area.onkeydown=e=>{const d={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,.02],ArrowDown:[0,-.02]}[e.key];if(d){e.preventDefault();S=lim(S+d[0]);V=lim(V+d[1]);cambio()}};
+ tono.oninput=()=>{H=+tono.value;cambio()};
+ nums.forEach(n=>n.oninput=()=>{desdeRGB(...nums.map(m=>Math.max(0,Math.min(255,Math.round(+m.value)||0))));cambio(false)});
+ const barra=el('div','barra');
+ if(window.EyeDropper){
+  const gota=el('button','','💧');gota.type='button';gota.setAttribute('aria-label','Tomar color de la pantalla');
+  gota.onclick=async()=>{try{const v=aHex((await new EyeDropper().open()).sRGBHex);if(v){poner(v);avisar(v)}}catch(e){}};
+  barra.append(gota);
+ }
+ barra.append(tono);caja.append(area,barra,fila);caja.poner=poner;caja.valor=valor;poner(ini);return caja;
 }
 $('addcolor').onclick=()=>filaColor();
 $('dlg').addEventListener('keydown',e=>{
