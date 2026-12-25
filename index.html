@@ -667,3 +667,7 @@ addEventListener('pagehide',()=>{
 });
 sb.auth.onAuthStateChange((e,s)=>mode(s));
 load();
+
+// ocultar pantalla de inicio (splash) suavemente
+setTimeout(()=>{const s=document.getElementById('splash');if(s){s.classList.add('hide');setTimeout(()=>s.remove(),500)}},1400);
+</script>
