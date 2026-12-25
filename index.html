@@ -484,9 +484,9 @@ function pedir(i){
   box.append(el('p','','Talla'),chips,med);marcar();
  }
  if(cs.length){
-  const tonos=el('div','tonos'),cod=el('p','mut'),elegir=()=>{[...tonos.children].forEach((b,k)=>b.setAttribute('aria-pressed',cs[k]===color));cod.textContent='Código: '+color;paint()};
+  const tonos=el('div','tonos'),elegir=()=>{[...tonos.children].forEach((b,k)=>b.setAttribute('aria-pressed',cs[k]===color));paint()};
   cs.forEach(x=>{const b=el('button');b.type='button';b.style.background=x;b.setAttribute('aria-label','Color '+x);b.onclick=()=>{color=x;elegir()};tonos.append(b)});
-  box.append(el('p','','Color'),tonos,cod);elegir();
+  box.append(el('p','','Color'),tonos);elegir();
  }
  const q=el('div','cuantas'),btn=(t,d,l)=>{const b=el('button','',t);b.type='button';b.setAttribute('aria-label',l);b.onclick=()=>{n=Math.max(1,n+d);num.textContent=n;paint()};return b};
  q.append(btn('−',-1,'Restar'),num,btn('+',1,'Sumar'));
