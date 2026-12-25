@@ -546,7 +546,7 @@ const newId=()=>crypto.randomUUID();
 async function toggleHide(i){
  if(!logged)return;
  const nuevo=!i.oculta;i.oculta=nuevo;render();
- const r=await sb.from('insignias').update({oculta:nuevo}).eq('id',i.id);
+ const r=await sb.from('productos').update({oculta:nuevo}).eq('id',i.id);
  if(r.error){i.oculta=!nuevo;render();say('No se pudo cambiar: '+r.error.message)}
 }
 $('hidebtn').onclick=()=>{hideMode=!hideMode;selecting=false;sel.clear();say(hideMode?'Toca las insignias que NO quieres mostrar en la vitrina. Toca otra vez para mostrarlas.':'');render()};
@@ -561,7 +561,7 @@ async function save(again){
   if(pr!==''||(cur&&'precio' in cur))d.precio=pr===''?null:Math.max(0,Math.round(+pr));
   const old=d.foto,file=$('foto').files[0];
   if(file)d.foto=await upload(file);
-  await db.collection('insignias').doc(cur?cur.id:newId()).set(d);
+  await db.collection('productos').doc(cur?cur.id:newId()).set(d);
   if(file&&old)assets.delete(old).catch(()=>{});
   if(again)open(null,true);else $('dlg').close();
  }catch(e){$('err').textContent='No se pudo guardar: '+(e.message||e.code)}
@@ -579,7 +579,7 @@ $('next').onclick=()=>save(true);
 $('close').onclick=()=>$('dlg').close();
 $('del').onclick=async()=>{
  if(!sure){sure=true;$('del').textContent='¿Segura? Toca otra vez';return}
- try{await db.collection('insignias').doc(cur.id).delete();if(cur.foto&&assets)assets.delete(cur.foto).catch(()=>{});$('dlg').close()}
+ try{await db.collection('productos').doc(cur.id).delete();if(cur.foto&&assets)assets.delete(cur.foto).catch(()=>{});$('dlg').close()}
  catch(e){$('err').textContent='No se pudo borrar: '+(e.message||e.code)}
 };
 $('many').onchange=async()=>{
@@ -587,7 +587,7 @@ $('many').onchange=async()=>{
  $('many').disabled=true;
  for(const [n,f] of files.entries()){
   say('Subiendo '+(n+1)+' de '+files.length+'…');
-  try{await db.collection('insignias').doc(newId()).set({nombre:'',categoria:'',subcategoria:'',cantidad:'1',origen:'',anio:'',notas:'',creada:new Date().toISOString(),foto:await upload(f)});ok++}
+  try{await db.collection('productos').doc(newId()).set({nombre:'',categoria:'',subcategoria:'',cantidad:'1',origen:'',anio:'',notas:'',creada:new Date().toISOString(),foto:await upload(f)});ok++}
   catch(e){why=e.message||e.code}
  }
  say(ok+' de '+files.length+' subidas. '+(why?'Error: '+why:'Toca cada una para completar sus datos.'));
@@ -618,7 +618,7 @@ $('delsel').onclick=async()=>{
  let ok=0,fail=0;
  for(const i of items.filter(i=>sel.has(i.id))){
   say('Borrando '+(ok+fail+1)+'…');
-  try{await db.collection('insignias').doc(i.id).delete();sel.delete(i.id);ok++;if(i.foto&&assets)assets.delete(i.foto).catch(()=>{})}
+  try{await db.collection('productos').doc(i.id).delete();sel.delete(i.id);ok++;if(i.foto&&assets)assets.delete(i.foto).catch(()=>{})}
   catch(e){fail++}
  }
  deleting=false;selecting=fail>0;
@@ -629,15 +629,15 @@ $('csv').onclick=()=>{
  if(!logged)return;
  const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
  const rows=[['Nombre','Categoría','Subcategoría','Descripción','Precio','Tallas'],...items.map(i=>[...F.map(f=>i[f]),i.precio,(i.tallas||[]).map(x=>x.t+': '+x.m).join(' / ')])];
- dl.save({filename:'insignias.csv',data:'\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\n')}).catch(()=>say('No se descargó el archivo.'));
+ dl.save({filename:'productos.csv',data:'\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\n')}).catch(()=>say('No se descargó el archivo.'));
 };
 const URL_='https://psivggugimsscfjzgnuu.supabase.co';
-const FOTOS=URL_+'/storage/v1/object/public/fotos/';
+const FOTOS=URL_+'/storage/v1/object/public/fotos-tienda/';
 const sb=window.supabase.createClient(URL_,'sb_publishable_2hOrsQRSfyRkoWXN4jtSuQ_Hznbw9Xq');
 const ok=r=>{if(r.error)throw r.error;return r};
 let logged=false;
 async function load(){
- const r=await sb.from('insignias').select('*').order('creada',{ascending:false}).range(0,999);
+ const r=await sb.from('productos').select('*').order('creada',{ascending:false}).range(0,999);
  if(r.error){say('No se pudieron cargar: '+r.error.message);return}
  items=r.data;$('add').disabled=false;render();
  await restaurar();
@@ -646,8 +646,8 @@ db={collection:t=>({doc:id=>({
  set:async d=>{ok(await sb.from(t).upsert({...d,id}));await load()},
  delete:async()=>{ok(await sb.from(t).delete().eq('id',id));await load()}})})};
 assets={
- upload:async blob=>{const id=crypto.randomUUID()+'.jpg';ok(await sb.storage.from('fotos').upload(id,blob,{contentType:'image/jpeg',cacheControl:'31536000'}));return{id}},
- delete:async id=>ok(await sb.storage.from('fotos').remove([id]))};
+ upload:async blob=>{const id=crypto.randomUUID()+'.jpg';ok(await sb.storage.from('fotos-tienda').upload(id,blob,{contentType:'image/jpeg',cacheControl:'31536000'}));return{id}},
+ delete:async id=>ok(await sb.storage.from('fotos-tienda').remove([id]))};
 dl={save:async({filename,data})=>{const a=el('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;document.body.append(a);a.click();a.remove()}};
 function mode(session){
  logged=!!session;
@@ -704,7 +704,7 @@ $('cam').onclick=async()=>{
 async function found(code){
  const out=$('result');
  if(!/^\d{6}$/.test(code)){out.textContent='Ese QR no es de una insignia.';return}
- const r=await sb.from('insignias').select('*').eq('codigo',code).maybeSingle();
+ const r=await sb.from('productos').select('*').eq('codigo',code).maybeSingle();
  if(r.error||!r.data||(!logged&&r.data.oculta)){out.textContent=r.error?'No se pudo buscar: '+r.error.message:'No existe una insignia con el código '+code+'.';return}
  const i=r.data,loc=el('div');out.replaceChildren();
  if(i.foto){const p=el('img');p.src=FOTOS+i.foto;p.alt='';out.append(p)}
