@@ -456,7 +456,7 @@ function show(i){
 }
 function pedir(i){
  const box=el('div'),a=el('a','wa','Pedir por WhatsApp'),ts=i.tallas||[];let talla=ts[0],n=1;
- const num=el('strong','','1'),paint=()=>a.href='https://wa.me/56974422406?text='+encodeURIComponent('Hola! Quiero '+n+' x '+(i.nombre||'este producto')+(talla?', talla '+talla.t:''));
+ const num=el('strong','','1'),paint=()=>a.href='https://wa.me/56995959269?text='+encodeURIComponent('Hola! Quiero '+n+' x '+(i.nombre||'este producto')+(talla?', talla '+talla.t:''));
  if(ts.length){
   const chips=el('div','tchips'),med=el('p','mut'),marcar=()=>{[...chips.children].forEach((b,k)=>b.setAttribute('aria-pressed',ts[k]===talla));med.textContent=talla.m?'Medidas: '+talla.m:'';paint()};
   ts.forEach(x=>{const b=el('button','',x.t);b.type='button';b.onclick=()=>{talla=x;marcar()};chips.append(b)});
