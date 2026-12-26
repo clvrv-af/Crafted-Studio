@@ -725,7 +725,7 @@ async function save(again){
  busy=false;
 }
 document.querySelectorAll('.dd').forEach(d=>{let t;
- const esperar=()=>{clearTimeout(t);if(d.open)t=setTimeout(()=>d.open=false,4000)};
+ const esperar=()=>{clearTimeout(t);if(d.open)t=setTimeout(()=>d.open=false,matchMedia('(max-width:899px)').matches?2000:4000)};
  d.querySelector('summary').onclick=e=>{e.preventDefault();d.open=!d.open;esperar()};
  for(const ev of ['pointerdown','pointermove','keydown','focusin'])d.addEventListener(ev,esperar);
  d.querySelector('.opts').addEventListener('scroll',esperar);
